@@ -1,0 +1,133 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // DAGC administrator records are managed through a trusted process.
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.status == 'active';
+    }
+
+    match /adminUsers/{uid} {
+      // An administrator can read admin records; a signed-in user can read only their own.
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      // Prevent client-side self-promotion or deletion of administrator records.
+      allow create, update, delete: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /siteSettings/{id} {
+      // Public site settings are readable publicly; only an active homepage countdown is exposed.
+      allow read: if id == 'public'
+        || (id == 'homeCountdown' && resource.data.active == true)
+        || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /media/{id} {
+      allow read: if isAdmin() || resource.data.active == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /announcements/{id} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /programmes/{id} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /forms/{id} {
+      allow read: if isAdmin() || (resource.data.published == true && resource.data.active == true);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /posts/{id} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /resources/{id} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Public article comments appear immediately. Administrators can hide or remove them.
+    match /postComments/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['postId', 'postTitle', 'name', 'body', 'hidden', 'createdAt'])
+        && request.resource.data.postId is string
+        && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.published == true
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 1500
+        && request.resource.data.hidden == false;
+      allow read: if isAdmin() || resource.data.hidden == false;
+      allow update, delete: if isAdmin();
+    }
+
+    // One persistent like per browser-generated visitor token and article.
+    match /postLikes/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['postId', 'createdAt'])
+        && request.resource.data.postId is string
+        && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.published == true;
+      allow update, delete: if isAdmin();
+    }
+
+    match /gallery/{id} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /inquiries/{id} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 160
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 5000;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /submissions/{id} {
+      allow create: if request.resource.data.formId is string
+        && exists(/databases/$(database)/documents/forms/$(request.resource.data.formId))
+        && get(/databases/$(database)/documents/forms/$(request.resource.data.formId)).data.published == true
+        && get(/databases/$(database)/documents/forms/$(request.resource.data.formId)).data.active == true;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Explicit default deny for every collection not listed above.
+
+    // SPONSORS & SUPPORTERS (About page logo carousel)
+    match /sponsors/{id} {
+      allow read: if isAdmin() || resource.data.active == true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

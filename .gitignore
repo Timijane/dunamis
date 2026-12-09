@@ -1,0 +1,14 @@
+# Local backups
+*.backup
+*.before-blog-fix
+
+# Environment and private credentials
+.env
+.env.*
+*.pem
+*.key
+serviceAccount*.json
+
+# Dependencies and generated files
+node_modules/
+.DS_Store
