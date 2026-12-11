@@ -50,7 +50,60 @@
  function renderResourceCards(list,data,emptyText){const search=$('#resourceSearch')||$('#researchSearch');const render=()=>{const q=(search?.value||'').toLowerCase().trim(),rows=data.filter(x=>[x.title,x.type,x.description].join(' ').toLowerCase().includes(q));list.innerHTML=rows.map(x=>`<article class="news-card resource-card"><div class="resource-icon" aria-hidden="true">${String(x.type||'').toLowerCase().includes('research')?'▤':'↗'}</div><div class="inside"><div class="eyebrow">${esc(x.type||'LEARNING RESOURCE')}</div><h3>${esc(x.title||'Untitled resource')}</h3><p>${esc(x.description||'')}</p><a class="btn btn-outline" href="${safeUrl(x.fileUrl||x.link||'#')}" target="_blank" rel="noopener">View / download →</a></div></article>`).join('')||`<div class="empty">${q?'No matching materials were found.':emptyText}</div>`;};search?.addEventListener('input',render);render();}
  async function loadSponsors(){const track=$('#sponsorTrack');if(!track||!db)return;try{const snap=await db.collection('sponsors').where('active','==',true).get();const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(x.order||0)-(y.order||0));if(!items.length){track.innerHTML='<div class="sponsor-empty">Sponsor and supporter logos will appear here.</div>';return;}const markup=items.map(x=>`<div class="sponsor-logo" title="${esc(x.name||'DAGC supporter')}"><img src="${esc(x.logoUrl||'')}" alt="${esc(x.name||'Sponsor logo')}">${x.showName&&x.name?`<span>${esc(x.name)}</span>`:''}</div>`).join('');track.innerHTML=markup+markup;if(items.length>1)track.classList.add('is-moving');}catch(e){console.warn('Sponsor logos load',e);track.innerHTML='<div class="sponsor-empty">Sponsor logos are temporarily unavailable.</div>';}}
  async function loadGallery(){const list=$('#galleryList');if(!list)return;const data=await getDocs('gallery',60);list.innerHTML=data.map(x=>`<article class="news-card"><img src="${esc(x.url||x.image||'')}" alt="${esc(x.caption||'DAGC gallery image')}"><div class="inside"><p>${esc(x.caption||'DAGC activity')}</p></div></article>`).join('')||'<div class="empty">Gallery photographs and videos will appear here when uploaded.</div>';}
- async function loadCountdown(){const box=$('#countdownBox');if(!box||!db)return;try{let cfg=null;const custom=await db.collection('siteSettings').doc('homeCountdown').get();if(custom.exists&&custom.data().active&&custom.data().endAt){const x=custom.data();const forms=await db.collection('forms').doc(x.formId).get();if(forms.exists&&forms.data().published&&forms.data().active)cfg={title:x.title,description:x.description,registrationEnd:x.endAt,formId:x.formId,link:`register.html?form=${encodeURIComponent(x.formId)}`,buttonText:x.buttonText}}if(!cfg){const s=await db.collection('programmes').where('published','==',true).get();const now=new Date();cfg=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.registrationOpen!==false&&x.registrationEnd&&new Date(x.registrationEnd)>now).sort((a,b)=>new Date(a.registrationEnd)-new Date(b.registrationEnd))[0]}if(!cfg){box.classList.add('hidden');return}box.classList.remove('hidden');$('#countTitle').textContent=cfg.title||'Upcoming registration';$('#countDescription').textContent=cfg.description||'Registration is currently open.';$('#countLink').href=cfg.link||(cfg.formId?`register.html?form=${encodeURIComponent(cfg.formId)}`:'register.html');if(cfg.buttonText)$('#countLink').textContent=cfg.buttonText;const end=new Date(cfg.registrationEnd);const tick=()=>{let ms=Math.max(0,end-new Date());const vals=[Math.floor(ms/86400000),Math.floor(ms/3600000)%24,Math.floor(ms/60000)%60,Math.floor(ms/1000)%60];$('#countdown').innerHTML=vals.map((v,i)=>`<div><b>${String(v).padStart(2,'0')}</b><small>${['DAYS','HOURS','MINS','SECS'][i]}</small></div>`).join('')};tick();setInterval(tick,1000)}catch(e){console.warn(e)}}
+ async function loadCountdown(){
+  const box=$('#countdownBox'),section=$('#upcoming');
+  if(!box)return;
+  if(!db){box.classList.add('hidden');section?.classList.add('hidden');return;}
+  const asDate=value=>{
+   if(value&&typeof value.toDate==='function')return value.toDate();
+   const date=new Date(value);
+   return Number.isNaN(date.getTime())?null:date;
+  };
+  try{
+   let cfg=null;
+   // A custom homepage countdown takes priority, but a permission issue here
+   // must not prevent checking published programme records below.
+   try{
+    const custom=await db.collection('siteSettings').doc('homeCountdown').get();
+    if(custom.exists){
+     const x=custom.data();
+     if(x.active===true&&x.endAt&&x.formId){
+      const form=await db.collection('forms').doc(x.formId).get();
+      if(form.exists&&form.data().published===true&&form.data().active===true){
+       cfg={title:x.title,description:x.description,registrationEnd:x.endAt,formId:x.formId,link:`register.html?form=${encodeURIComponent(x.formId)}`,buttonText:x.buttonText};
+      }
+     }
+    }
+   }catch(error){console.warn('Custom homepage countdown unavailable; checking published programmes.',error);}
+   if(!cfg){
+    const snap=await db.collection('programmes').where('published','==',true).get();
+    const now=new Date();
+    cfg=snap.docs.map(doc=>({id:doc.id,...doc.data()}))
+     .filter(item=>item.registrationOpen!==false&&asDate(item.registrationEnd)&&asDate(item.registrationEnd)>now)
+     .sort((a,b)=>asDate(a.registrationEnd)-asDate(b.registrationEnd))[0]||null;
+   }
+   if(!cfg){box.classList.add('hidden');section?.classList.add('hidden');return;}
+   const end=asDate(cfg.registrationEnd);
+   if(!end){box.classList.add('hidden');section?.classList.add('hidden');return;}
+   section?.classList.remove('hidden');
+   box.classList.remove('hidden');
+   $('#countTitle').textContent=cfg.title||'Upcoming programme';
+   $('#countDescription').textContent=cfg.description||'';
+   $('#countLink').href=cfg.link||(cfg.formId?`register.html?form=${encodeURIComponent(cfg.formId)}`:'programmes.html');
+   if(cfg.buttonText)$('#countLink').textContent=cfg.buttonText;
+   const tick=()=>{
+    const ms=Math.max(0,end.getTime()-Date.now());
+    const values=[Math.floor(ms/86400000),Math.floor(ms/3600000)%24,Math.floor(ms/60000)%60,Math.floor(ms/1000)%60];
+    $('#countdown').innerHTML=values.map((value,index)=>`<div><b>${String(value).padStart(2,'0')}</b><small>${['DAYS','HOURS','MINS','SECS'][index]}</small></div>`).join('');
+   };
+   tick();
+   setInterval(tick,1000);
+  }catch(error){
+   console.warn('Upcoming programme data unavailable:',error);
+   box.classList.add('hidden');
+   section?.classList.add('hidden');
+  }
+ }
  async function loadForms(){const list=$('#formsList');if(!list||!db)return;try{let s=await db.collection('forms').where('published','==',true).where('active','==',true).get();let forms=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.active!==false);const requested=new URLSearchParams(location.search).get('form');list.innerHTML=forms.map(f=>`<article class="news-card"><div class="inside"><div class="eyebrow">REGISTRATION</div><h3>${esc(f.title)}</h3><p>${esc(f.description||'Register your interest in this DAGC programme.')}</p><a class="btn" href="register.html?form=${encodeURIComponent(f.id)}">Open form</a></div></article>`).join('')||'<div class="empty">No open registration forms at the moment. Please contact DAGC for upcoming opportunities.</div>';if(requested){const f=forms.find(x=>x.id===requested);if(f)renderDynamicForm(f)}else if(forms.length===1)renderDynamicForm(forms[0]);}catch(e){console.warn(e)}}
  function renderDynamicForm(f){const mount=$('#dynamicFormMount');if(!mount)return;const fields=Array.isArray(f.fields)?f.fields:[];const fieldHtml=(x,i)=>{const name=`f${i}`,required=x.required?'required':'';const opts=(x.options||[]).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('');let control='';if(x.type==='textarea')control=`<textarea name="${name}" ${required}></textarea>`;else if(x.type==='select')control=`<select name="${name}" ${required}><option value="">Choose an option</option>${opts}</select>`;else if(x.type==='radio')control=`<div class="choice-options">${(x.options||[]).map((o,j)=>`<label><input type="radio" name="${name}" value="${esc(o)}" ${required} ${j===0?'':''}> ${esc(o)}</label>`).join('')}</div>`;else if(x.type==='checkbox')control=`<div class="choice-options">${(x.options||[]).map(o=>`<label><input type="checkbox" name="${name}" value="${esc(o)}"> ${esc(o)}</label>`).join('')}</div>`;else control=`<input name="${name}" type="${({email:'email',tel:'tel',number:'number',date:'date',time:'time'})[x.type]||'text'}" ${required}>`;return `<div class="field ${x.type==='textarea'||x.type==='radio'||x.type==='checkbox'?'full':''}"><label>${esc(x.label)}${x.required?' *':''}</label>${control}</div>`};mount.innerHTML=`<section class="section"><div class="container"><div class="form-card"><div class="eyebrow">DAGC REGISTRATION</div><h2 style="font:800 26px Manrope">${esc(f.title)}</h2><p class="muted">${esc(f.description||'Complete the form below.')}</p><form id="dynamicRegForm" data-form="${esc(f.id)}"><div class="form-grid">${fields.map(fieldHtml).join('')}<div class="field full"><button class="btn" type="submit">Submit registration</button><p class="muted" id="regStatus"></p></div></div></form></div></div></section>`;$('#dynamicRegForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;if(!db){$('#regStatus').textContent='Registration service is not configured yet.';return}const fd=new FormData(form),answers={};for(let i=0;i<fields.length;i++){const x=fields[i],values=fd.getAll(`f${i}`);if(x.required&&x.type==='checkbox'&&!values.length){$('#regStatus').textContent=`Please answer: ${x.label}`;return}answers[x.label]=x.type==='checkbox'?values:(values[0]||'')}try{await db.collection('submissions').add({formId:f.id,formTitle:f.title,answers,status:'new',createdAt:firebase.firestore.FieldValue.serverTimestamp()});form.reset();$('#regStatus').textContent='Thank you. Your registration has been submitted.'}catch(err){console.error(err);$('#regStatus').textContent='Unable to submit right now. Please contact DAGC.'}})}
  async function loadPostDetail(){
@@ -58,6 +111,7 @@
   try{const snap=await db.collection('posts').doc(id).get();if(!snap.exists||snap.data().published!==true){mount.innerHTML='<div class="empty">This article is not available. It may have been unpublished or removed.</div>';return;}
    const p={id,...snap.data()},url=location.href,body=safeArticleHtml(p.body||''),date=dateLabel(p.publishedDate||p.createdAt),read=articleReadTime(body);document.title=`${p.title} | DAGC News & Blog`;const desc=document.querySelector('meta[name="description"]');if(desc)desc.content=(p.excerpt||plainHtml(body).slice(0,155)).slice(0,160);
    mount.innerHTML=`<article class="article-page"><a class="article-back" href="news.html">← Back to News &amp; Blog</a><header class="article-header"><div class="eyebrow">${esc(p.category||'DAGC NEWS')}${p.subcategory?' · '+esc(p.subcategory):''}</div><h1>${esc(p.title||'DAGC Article')}</h1><p class="article-deck">${esc(p.excerpt||'')}</p><div class="article-byline"><span>By ${esc(p.author||'DAGC Editorial Team')}</span><span>${esc(date)}</span><span>${read} min read</span></div></header>${p.image?`<figure class="article-cover-wrap"><img class="article-cover" src="${esc(p.image)}" alt="${esc(p.title||'Article cover')}"></figure>`:''}<div class="article-content">${body}</div><div class="post-interactions"><button id="likePostBtn" type="button" aria-pressed="false">♡ Like <span id="likeCount">0</span></button><button id="sharePostBtn" type="button">Share article</button><button id="copyPostBtn" type="button">Copy link</button><a href="https://wa.me/?text=${encodeURIComponent((p.title||'DAGC article')+' '+url)}" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener">Facebook</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(p.title||'DAGC article')}" target="_blank" rel="noopener">X</a></div><section class="article-comments" id="articleComments"><div class="section-head article-comments-head"><div class="eyebrow">Join the conversation</div><h2>Comments</h2><p>Share a respectful response or reflection. You do not need an account to comment.</p></div><form class="comment-form" id="publicCommentForm"><div class="comment-form-grid"><input name="name" maxlength="80" placeholder="Your name" required><textarea name="body" maxlength="1500" rows="4" placeholder="Write your comment…" required></textarea><input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="comment-honeypot"><button class="btn" type="submit">Post comment</button></div><p class="muted" id="commentStatus" role="status">Comments appear immediately. DAGC administrators may hide comments that violate community standards.</p></form><div id="publicCommentList" aria-live="polite"></div></section><section class="related-articles" id="relatedArticles"></section></article>`;
+   // Optional engagement features must never prevent the article itself from displaying.
    let visitor='';
    try{
     const visitorKey='dagcVisitorKey';
@@ -71,13 +125,46 @@
     visitor=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));
    }
    const likeRef=db.collection('postLikes').doc(id+'_'+visitor);
-   async function refreshLikes(){const s=await db.collection('postLikes').where('postId','==',id).get(),own=await likeRef.get();$('#likeCount').textContent=s.size;$('#likePostBtn').innerHTML=(own.exists?'♥ Liked':'♡ Like')+' <span id="likeCount">'+s.size+'</span>';$('#likePostBtn').disabled=own.exists;$('#likePostBtn').setAttribute('aria-pressed',String(own.exists));}
+   async function refreshLikes(){
+    const s=await db.collection('postLikes').where('postId','==',id).get();
+    let own=null;
+    try{own=await likeRef.get();}catch(e){console.warn('Visitor like lookup unavailable:',e);}
+    $('#likeCount').textContent=s.size;
+    $('#likePostBtn').innerHTML=(own&&own.exists?'♥ Liked':'♡ Like')+' <span id="likeCount">'+s.size+'</span>';
+    $('#likePostBtn').disabled=!!(own&&own.exists);
+    $('#likePostBtn').setAttribute('aria-pressed',String(!!(own&&own.exists)));
+   }
    try{await refreshLikes();}catch(e){console.warn('Article likes unavailable:',e);}
-   $('#likePostBtn').addEventListener('click',async()=>{try{await likeRef.set({postId:id,createdAt:firebase.firestore.FieldValue.serverTimestamp()});await refreshLikes();}catch(e){console.warn('Like action failed:',e);toast('Unable to record your like. Please try again.');}});
-   $('#sharePostBtn').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:p.title,url});else{await navigator.clipboard.writeText(url);toast('Article link copied.');}}catch(e){}});$('#copyPostBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url);toast('Article link copied.');}catch(e){toast('Copy is unavailable in this browser.');}});
-   async function refreshComments(){const cs=await db.collection('postComments').where('postId','==',id).where('hidden','==',false).limit(100).get();const comments=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{const ta=a.createdAt?.toDate?a.createdAt.toDate().getTime():0,tb=b.createdAt?.toDate?b.createdAt.toDate().getTime():0;return tb-ta;});$('#publicCommentList').innerHTML=comments.map(c=>`<article class="comment-item"><div class="comment-author">${esc(c.name||'Visitor')}</div><time class="comment-admin-meta">${esc(c.createdAt?.toDate?c.createdAt.toDate().toLocaleString():'Just now')}</time><p>${esc(c.body||'')}</p></article>`).join('')||'<p class="muted">Be the first to comment on this article.</p>';}
+   $('#likePostBtn').addEventListener('click',async()=>{
+    try{await likeRef.set({postId:id,createdAt:firebase.firestore.FieldValue.serverTimestamp()});await refreshLikes();}
+    catch(e){console.warn('Like action failed:',e);toast('Unable to record your like. Please try again.');}
+   });
+   $('#sharePostBtn').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:p.title,url});else{await navigator.clipboard.writeText(url);toast('Article link copied.');}}catch(e){}});
+   $('#copyPostBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url);toast('Article link copied.');}catch(e){toast('Copy is unavailable in this browser.');}});
+   async function refreshComments(){
+    const cs=await db.collection('postComments').where('postId','==',id).where('hidden','==',false).limit(100).get();
+    const comments=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{const ta=a.createdAt?.toDate?a.createdAt.toDate().getTime():0,tb=b.createdAt?.toDate?b.createdAt.toDate().getTime():0;return tb-ta;});
+    $('#publicCommentList').innerHTML=comments.map(c=>`<article class="comment-item"><div class="comment-author">${esc(c.name||'Visitor')}</div><time class="comment-admin-meta">${esc(c.createdAt?.toDate?c.createdAt.toDate().toLocaleString():'Just now')}</time><p>${esc(c.body||'')}</p></article>`).join('')||'<p class="muted">Be the first to comment on this article.</p>';
+   }
    try{await refreshComments();}catch(e){console.warn('Article comments unavailable:',e);$('#publicCommentList').innerHTML='<p class="muted">Comments are temporarily unavailable.</p>';}
-   $('#publicCommentForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,name=f.elements.name.value.trim(),comment=f.elements.body.value.trim();if(f.elements.website.value)return;if(!name||!comment)return;let last=0;try{last=Number(localStorage.getItem('dagcCommentLast')||0);}catch(e){console.warn('Comment rate-limit storage unavailable:',e);}if(Date.now()-last<20000){$('#commentStatus').textContent='Please wait a little before posting another comment.';return;}const submit=f.querySelector('button[type="submit"]');submit.disabled=true;$('#commentStatus').textContent='Posting your comment…';try{await db.collection('postComments').add({postId:id,postTitle:p.title,name,body:comment,hidden:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});try{localStorage.setItem('dagcCommentLast',String(Date.now()));}catch(storageError){console.warn('Comment rate-limit storage unavailable:',storageError);}f.reset();$('#commentStatus').textContent='Your comment has been posted.';try{await refreshComments();}catch(refreshError){console.warn('Comment refresh failed:',refreshError);}}catch(err){console.warn(err);$('#commentStatus').textContent='Comment could not be posted. Please try again later.';}finally{submit.disabled=false;}});
+   $('#publicCommentForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const f=e.currentTarget,name=f.elements.name.value.trim(),comment=f.elements.body.value.trim();
+    if(f.elements.website.value)return;
+    if(!name||!comment)return;
+    let last=0;
+    try{last=Number(localStorage.getItem('dagcCommentLast')||0);}catch(e){console.warn('Comment rate-limit storage unavailable:',e);}
+    if(Date.now()-last<20000){$('#commentStatus').textContent='Please wait a little before posting another comment.';return;}
+    const submit=f.querySelector('button[type="submit"]');
+    submit.disabled=true;$('#commentStatus').textContent='Posting your comment…';
+    try{
+     await db.collection('postComments').add({postId:id,postTitle:p.title,name,body:comment,hidden:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+     try{localStorage.setItem('dagcCommentLast',String(Date.now()));}catch(storageError){console.warn('Comment rate-limit storage unavailable:',storageError);}
+     f.reset();$('#commentStatus').textContent='Your comment has been posted.';
+     try{await refreshComments();}catch(refreshError){console.warn('Comment refresh failed:',refreshError);}
+    }catch(err){console.warn(err);$('#commentStatus').textContent='Comment could not be posted. Please try again later.';}
+    finally{submit.disabled=false;}
+   });
    const related=await getDocs('posts',100),matches=related.filter(x=>x.id!==id&&x.category&&x.category===p.category).slice(0,3);const relatedMount=$('#relatedArticles');if(relatedMount)relatedMount.innerHTML=matches.length?`<div class="eyebrow">Continue reading</div><h2>Related articles</h2><div class="news-grid">${matches.map(articleCard).join('')}</div>`:'';
   }catch(e){console.error('Public article error:',e);mount.innerHTML='<div class="empty">Unable to load this article right now. Please refresh the page.</div>';}
  }
