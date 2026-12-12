@@ -1,0 +1,34 @@
+DAGC MEDIA MANAGEMENT UPGRADE
+
+Files to replace in the existing project:
+- admin.html
+- js/admin.js
+- care.html
+- ngo.html
+- education.html
+
+What changed:
+1. The existing Logo & Images admin tab now has dedicated upload positions for the three institutional-page hero images:
+   - pillar-caaer
+   - pillar-adult-education
+   - pillar-gerontology
+2. The existing founder-portrait position is retained as the founder's primary portrait. Three additional independent positions are reserved:
+   - founder-portrait-secondary
+   - founder-supporting-image-1
+   - founder-supporting-image-2
+3. The three institutional pages now mark their hero images with the matching data-media keys. The existing js/app.js Firestore media loader will therefore apply active media overrides automatically.
+4. Managed media uploads use the existing Cloudinary account and upload preset, stored under the Cloudinary folder dagc/site-media. Firestore records continue to use the existing media collection and the selected slot ID as the document ID.
+5. The uploader's explanatory text clarifies that each position is independent. Existing logo, About page and homepage positions remain available.
+
+Founder page note:
+The existing meet-founder.html already uses data-media="founder-portrait" for its primary portrait. The three new founder positions are reserved for the upcoming expanded founder page. This package does not invent or replace the founder's biography; the full page should be completed when the founder's approved qualifications and passion statement are supplied.
+
+Installation:
+Extract this ZIP into the root of ~/DAGC/DAGC-Dynamic-Website and allow the listed files to be replaced. Keep a backup first. Do not deploy until the local pages and admin upload workflow have been tested.
+
+Validation performed on this package:
+- node --check js/admin.js
+- node --check js/app.js (unchanged existing shared loader)
+- HTML parser checks for admin.html, care.html, ngo.html, education.html and meet-founder.html
+
+No Firebase data was changed and no deployment was performed.

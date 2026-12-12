@@ -1,0 +1,23 @@
+DAGC REVISED UPDATE — INSTALLATION NOTES
+
+This package is based on the main dunamis-main.zip, not the previous coordinated gallery/register redesign.
+
+Preserved from the original project:
+- Original Gallery page and original Admin > Gallery upload workflow. No event-album gallery system is added.
+- Original Register page and Registration Form Builder / programme registration flow.
+- Existing Logo & Images media manager and its existing responsibilities.
+- Existing Firestore rules; this package does not replace firestore.rules.
+- Existing Get Involved page concept for partnership, volunteering and programme support; it is not the programme registration form.
+
+Changes included:
+- Public navigation on all pages synchronised to the homepage navigation labels and links.
+- About page states: “Dunamis Academy and Gerontological Centre (DAGC) is a Nigerian organization that officially started in January, 2026.”
+- Founder is identified as Founder and CEO on the homepage and founder profile page.
+- “Our Sponsors & Supporters” changed to “Our Partners” (existing sponsors collection is retained internally to preserve current records).
+- Admin > Resources supports direct document upload (PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX), optional cover image, title, type, description and publish status. Published research/report records appear on Research & Publications.
+
+Cloudinary note:
+- Documents use the existing unsigned upload preset through Cloudinary raw/upload. Images use image/upload. The preset must permit raw file uploads and the account must allow the selected formats. If Cloudinary rejects raw uploads, configure the preset/account first; no secret is embedded in the website.
+- Upload size limit in the admin UI: 25 MB for documents; 8 MB for cover images.
+
+No live deployment or Firebase rules change is performed by this package. Back up your current project before extracting. Test Gallery, Register, Registration Builder, document upload and public publication locally before deploying.

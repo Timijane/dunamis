@@ -1,0 +1,14 @@
+DAGC CONTACT & SOCIAL MEDIA UPGRADE
+
+Package contains updated: admin.html, admin.js, app.js, contact.html, style.css.
+
+INSTALL (Termux)
+1. Back up the current project files.
+2. Extract these five files into the project root, preserving js/ paths: admin.html, contact.html, assets/style.css, js/admin.js, js/app.js.
+3. Keep your existing firestore.rules unchanged. The package was checked against the supplied rules: siteSettings/public is already publicly readable and admin-writable.
+4. Run: node --check js/admin.js && node --check js/app.js
+5. Test locally before committing or deploying.
+
+The Contact & Social Media tab reuses the existing Site Information form for address, phone, email and WhatsApp. Social links are stored as socialLinks in siteSettings/public. Only enabled HTTPS links render publicly. Contact images use the existing media library positions contact-hero, contact-office and contact-community; upload them from Logo & Images after installation.
+
+The existing contact inquiry form and its Firestore inquiries write are preserved. Article import, automatic structure detection, rich editing and publishing code is preserved. No Firestore rules, Firebase config, homepage, About page, or deployment is changed.

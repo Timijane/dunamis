@@ -1,0 +1,13 @@
+DAGC — FOUNDER PAGE
+
+Package contains meet-founder.html only.
+
+Install: back up the existing meet-founder.html, then extract this file into the root of ~/DAGC/DAGC-Dynamic-Website.
+
+The page reuses the site's existing assets/style.css, assets/favicon.svg, js/firebase-config.js and js/app.js. It uses four independent Firestore media IDs already prepared in Stage 2:
+- founder-portrait
+- founder-portrait-secondary
+- founder-supporting-image-1
+- founder-supporting-image-2
+
+No Firebase rules, Firestore records, admin files or other pages are changed by this package. The three additional image positions show the existing founder placeholder until images are uploaded through the Logo & Images admin panel. No deployment is performed.

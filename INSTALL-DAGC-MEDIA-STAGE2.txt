@@ -1,0 +1,67 @@
+DAGC — INSTITUTIONAL PAGES + INDEPENDENT MEDIA MANAGEMENT (STAGE 2)
+
+PACKAGE CONTENTS
+- admin.html
+- js/admin.js
+- care.html (CAAER)
+- ngo.html (School of Adult Education)
+- education.html (School of Gerontology and Ageing)
+
+DESIGN BASELINE
+The three public pages are based on the original DAGC-Main-Institutional-Pages.zip. Their editorial layout, typography, navigation, sidebar, callouts, skeleton loading and footer have been retained. This package adds three supporting images to each page while keeping its original hero image as image 1.
+
+INDEPENDENT IMAGE POSITIONS
+CAAER:
+- caaer-image-1 — Hero / Institutional profile
+- caaer-image-2 — Research
+- caaer-image-3 — Lifelong learning & education
+- caaer-image-4 — Community impact
+
+School of Adult Education:
+- adult-education-image-1 — Hero / Institutional profile
+- adult-education-image-2 — Adult learning
+- adult-education-image-3 — Literacy & skills development
+- adult-education-image-4 — Community education
+
+School of Gerontology and Ageing:
+- gerontology-image-1 — Hero / Institutional profile
+- gerontology-image-2 — Understanding ageing
+- gerontology-image-3 — Healthy ageing & older adult care
+- gerontology-image-4 — Research & ageing policy
+
+Founder — Personal Profile:
+- founder-portrait — Main portrait (already used by meet-founder.html)
+- founder-portrait-secondary — Secondary portrait
+- founder-supporting-image-1 — Professional / work image 1
+- founder-supporting-image-2 — Professional / work image 2
+
+HOW IT WORKS
+- Every image position has its own document ID in the existing Firestore `media` collection.
+- Uploading or replacing one position updates only that document.
+- Each public page requests only its own `data-media` IDs through the existing js/app.js media loader.
+- The homepage pillar IDs remain separate and unchanged (`pillar-ngo`, `pillar-care`, `pillar-education`).
+- Existing logo, homepage, and About-page media positions remain available.
+- Cloudinary uploads use the existing account and upload preset, under the `dagc/site-media` folder.
+- The admin media panel shows each new position in its own grouped card, including empty positions.
+
+INSTALLATION
+1. Back up admin.html, js/admin.js, care.html, ngo.html and education.html.
+2. Extract this ZIP into the root of ~/DAGC/DAGC-Dynamic-Website and allow these five files to be replaced.
+3. Do not replace js/app.js or js/firebase-config.js; the existing public media loader and Firebase configuration are reused unchanged.
+4. Start a local server and test the admin media panel and all three pages.
+5. Do not deploy until local testing and image upload checks are complete.
+
+FOUNDER PAGE
+The admin media positions are prepared for four founder images. The existing meet-founder.html main portrait continues to use `founder-portrait`. The secondary and supporting positions are reserved for the expanded founder page after the founder's approved biography, qualifications and passion content are supplied. No founder biography has been invented or altered.
+
+SAFETY / DATA
+- No Firestore data was changed while preparing this package.
+- No Firebase rules were changed.
+- No deployment was performed.
+- The package does not delete or rename any existing media records.
+
+VALIDATION
+- node --check js/admin.js
+- node --check js/app.js (existing shared loader)
+- HTML parser checks for admin.html, care.html, ngo.html and education.html
+- Verified four distinct `data-media` positions on each institutional public page.

@@ -139,3 +139,6 @@
 .newsletter-cta{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}.newsletter-cta h2{font:800 28px Manrope;margin:7px 0}.newsletter-cta p{color:var(--muted);margin:0}.newsletter-cta .btn{flex:none}
 @media(max-width:850px){.news-page-heading,.resource-page-heading{align-items:stretch;flex-direction:column}.news-tools{width:100%}.resource-page-heading input{width:100%}}
 @media(max-width:600px){.news-tools{grid-template-columns:1fr 1fr}.news-tools input{grid-column:1/-1}.article-header h1{font-size:36px}.article-deck{font-size:16px}.article-content{font-size:16px}.article-comments{padding:19px}.article-byline{gap:9px}.newsletter-cta{align-items:flex-start;flex-direction:column}}
+
+/* Research publication cover images */
+.resource-card .resource-cover{display:block;width:100%;height:190px;object-fit:cover;border-radius:12px 12px 0 0}.resource-card .inside{padding:18px}
